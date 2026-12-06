@@ -87,13 +87,24 @@
       </section>
 
       <section class="panel">
+        <h2>加密備份與還原</h2>
+        <p class="small muted">備份檔會使用你另外設定的備份密碼加密。請將備份檔保存到自己信任的位置；不要寄給他人或上傳公開網站。</p>
+        <div class="form-grid">
+          <button id="backupBtn" type="button" class="secondary">建立加密備份</button>
+          <button id="restoreBtn" type="button" class="secondary">還原備份</button>
+        </div>
+        <input id="backupFile" type="file" accept="application/json,.json" class="hidden">
+        <p id="backupMessage" class="small muted" aria-live="polite"></p>
+      </section>
+
+      <section class="panel">
         <div class="section-heading">
           <h2>歷史紀錄</h2>
           <span class="small muted">依日期排序</span>
         </div>
         <div id="recordsList" class="records-list"></div>
       </section>
-      <p class="small muted footnote">此為初始版本：目前支援手動輸入、單筆 PDF 加密保存及刪除。趨勢圖、分類篩選及加密備份會在後續階段加入。</p>
+      <p class="small muted footnote">目前支援手動輸入、單筆 PDF 加密保存、刪除，以及加密備份／還原。趨勢圖及分類篩選將在後續階段加入。</p>
     </section>
 
     <footer>

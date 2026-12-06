@@ -124,6 +124,75 @@ $("recordsList").addEventListener("click", async (event) => {
     setTimeout(() => URL.revokeObjectURL(url), 60000);
   }
 });
+
+async function deriveBackupKey(password, salt) {
+  const material = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({name:"PBKDF2", salt, iterations:310000, hash:"SHA-256"}, material, {name:"AES-GCM", length:256}, false, ["encrypt","decrypt"]);
+}
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = filename; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+async function createEncryptedBackup() {
+  if (!cryptoKey) return alert("請先解鎖資料庫。");
+  const password = prompt("請設定這份備份專用的密碼（至少 12 個字元）。請另外妥善保存，忘記就無法還原。");
+  if (password === null) return;
+  if (password.length < 12) return alert("備份密碼至少需要 12 個字元。");
+  const confirmPassword = prompt("請再次輸入備份密碼。");
+  if (password !== confirmPassword) return alert("兩次輸入的備份密碼不一致，沒有建立備份。");
+  try {
+    const portableRecords = [];
+    for (const record of records) {
+      const copy = {...record, pdf:null};
+      if (record.pdf) copy.pdfBytes = Array.from(await decryptBytes(record.pdf));
+      portableRecords.push(copy);
+    }
+    const plain = new TextEncoder().encode(JSON.stringify({format:"bloodlog-backup", version:1, records:portableRecords}));
+    const salt = randomBytes(16), iv = randomBytes(12);
+    const key = await deriveBackupKey(password, salt);
+    const cipher = await crypto.subtle.encrypt({name:"AES-GCM", iv}, key, plain);
+    const backup = {format:"bloodlog-encrypted-backup", version:1, kdf:"PBKDF2-SHA-256", iterations:310000, cipher:"AES-256-GCM", salt:b64(salt), iv:b64(iv), data:b64(new Uint8Array(cipher))};
+    downloadBlob(new Blob([JSON.stringify(backup)], {type:"application/json"}), `bloodlog-backup-${new Date().toISOString().slice(0,10)}.json`);
+    $("backupMessage").textContent = "加密備份已建立。請確認檔案已下載，並妥善保存備份密碼。";
+  } catch (e) { alert("建立備份失敗："+e.message); }
+}
+async function restoreEncryptedBackup(file) {
+  if (!cryptoKey) return alert("請先解鎖目前的資料庫，再進行還原。");
+  if (!file || file.size > 50*1024*1024) return alert("備份檔不存在或超過 50 MB。");
+  if (!confirm("還原會以備份內容取代目前所有紀錄。建議先替目前資料建立備份。確定繼續嗎？")) return;
+  const password = prompt("請輸入建立這份備份時設定的備份密碼。");
+  if (password === null) return;
+  try {
+    const backup = JSON.parse(await file.text());
+    if (backup.format !== "bloodlog-encrypted-backup" || backup.version !== 1 || backup.kdf !== "PBKDF2-SHA-256" || backup.cipher !== "AES-256-GCM") throw new Error("備份格式不受支援。");
+    const key = await deriveBackupKey(password, fromB64(backup.salt));
+    const plain = await crypto.subtle.decrypt({name:"AES-GCM", iv:fromB64(backup.iv)}, key, fromB64(backup.data));
+    const payload = JSON.parse(new TextDecoder().decode(plain));
+    if (payload.format !== "bloodlog-backup" || payload.version !== 1 || !Array.isArray(payload.records)) throw new Error("備份內容格式錯誤。");
+    const restored = [];
+    for (const item of payload.records) {
+      if (!item || typeof item.id !== "string" || typeof item.date !== "string" || typeof item.testName !== "string") throw new Error("備份內含無效紀錄，已停止還原。");
+      const copy = {...item, pdf:null};
+      if (Array.isArray(item.pdfBytes)) {
+        copy.pdf = await encryptBytes(new Uint8Array(item.pdfBytes));
+        delete copy.pdfBytes;
+      }
+      restored.push(copy);
+    }
+    records = restored;
+    await saveRecords();
+    await renderRecords();
+    $("backupMessage").textContent = `還原完成，共還原 ${records.length} 筆紀錄。`;
+  } catch (e) {
+    alert("還原失敗：備份密碼錯誤、檔案損毀或格式不支援。原有紀錄未被取代。\n"+e.message);
+  } finally { $("backupFile").value = ""; }
+}
+$("backupBtn").addEventListener("click", createEncryptedBackup);
+$("restoreBtn").addEventListener("click", () => $("backupFile").click());
+$("backupFile").addEventListener("change", event => restoreEncryptedBackup(event.target.files[0]));
+
 async function initialize() {
   await openDb();
   const meta = await dbGet("meta");
