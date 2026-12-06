@@ -38,3 +38,18 @@ button.secondary { background:#e7eeee; color:var(--ink); min-height:38px; paddin
 .footnote { padding:4px 4px 0; }
 footer { text-align:center; margin-top:26px; font-size:12px; }
 @media (max-width:430px) { .panel { padding:15px; } .form-grid { gap:7px; } }
+
+.trend-charts { margin-top:14px; }
+.trend-card { border-top:1px solid var(--line); padding:14px 0 4px; }
+.trend-card:first-child { border-top:0; }
+.trend-title { display:flex; justify-content:space-between; align-items:baseline; gap:10px; }
+.chart-scroll { width:100%; overflow-x:auto; margin-top:8px; }
+.trend-svg { display:block; width:100%; min-width:420px; height:auto; overflow:visible; }
+.chart-grid { stroke:#e5ecec; stroke-width:1; }
+.chart-axis { fill:#68777d; font-size:11px; }
+.chart-value { fill:#203039; font-size:11px; font-weight:700; }
+.chart-line { fill:none; stroke:#26766f; stroke-width:3; stroke-linecap:round; stroke-linejoin:round; }
+.chart-point { fill:#fff; stroke:#26766f; stroke-width:3; }
+.trend-details { list-style:none; padding:0; margin:6px 0 0; }
+.trend-details li { display:grid; grid-template-columns:1fr auto; gap:3px 10px; padding:7px 0; border-top:1px dashed var(--line); font-size:12px; }
+.trend-details small { grid-column:1 / -1; color:var(--muted); }

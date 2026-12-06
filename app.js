@@ -80,12 +80,62 @@ function fromB64(str) {
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
+
+function renderTrendCharts() {
+  const container = $("trendCharts");
+  if (!container) return;
+  container.innerHTML = "";
+  const groups = new Map();
+  for (const record of records) {
+    const name = String(record.testName || "未命名項目").trim();
+    const unit = String(record.unit || "").trim();
+    const numericValue = Number(record.value);
+    if (!Number.isFinite(numericValue) || String(record.value).trim() === "") continue;
+    const key = `${name.toLocaleLowerCase()}\u0000${unit.toLocaleLowerCase()}`;
+    if (!groups.has(key)) groups.set(key, {name, unit, points:[]});
+    groups.get(key).points.push({...record, numericValue});
+  }
+  if (!groups.size) {
+    container.innerHTML = '<p class="muted small">目前沒有可繪製的數值。新增至少一筆數字型檢驗結果後，這裡就會顯示趨勢圖。</p>';
+    return;
+  }
+  const sortedGroups = [...groups.values()].sort((a,b) => a.name.localeCompare(b.name, "zh-Hant"));
+  for (const group of sortedGroups) {
+    const points = group.points.sort((a,b) => a.date.localeCompare(b.date));
+    const values = points.map(p => p.numericValue);
+    let min = Math.min(...values), max = Math.max(...values);
+    if (min === max) { const pad = Math.abs(min) * 0.12 || 1; min -= pad; max += pad; }
+    else { const pad = (max-min) * 0.15; min -= pad; max += pad; }
+    const width = 640, height = 250, left = 58, right = 20, top = 20, bottom = 48;
+    const plotW = width-left-right, plotH = height-top-bottom;
+    const x = i => points.length === 1 ? left + plotW/2 : left + i*plotW/(points.length-1);
+    const y = v => top + (max-v)/(max-min)*plotH;
+    const path = points.map((p,i) => `${i===0?'M':'L'} ${x(i).toFixed(1)} ${y(p.numericValue).toFixed(1)}`).join(" ");
+    const grid = [0,1,2,3].map(i => {
+      const val = max - (max-min)*i/3, yy = top + plotH*i/3;
+      return `<line x1="${left}" y1="${yy}" x2="${width-right}" y2="${yy}" class="chart-grid"/><text x="${left-9}" y="${yy+4}" text-anchor="end" class="chart-axis">${escapeHtml(Number(val.toPrecision(4)))}</text>`;
+    }).join("");
+    const circles = points.map((p,i) => {
+      const label = `${p.date}｜${p.value} ${group.unit}`;
+      return `<g><title>${escapeHtml(label)}</title><circle cx="${x(i)}" cy="${y(p.numericValue)}" r="5" class="chart-point"/><text x="${x(i)}" y="${y(p.numericValue)-11}" text-anchor="middle" class="chart-value">${escapeHtml(p.value)}</text><text x="${x(i)}" y="${height-23}" text-anchor="middle" class="chart-axis">${escapeHtml(p.date.slice(5))}</text></g>`;
+    }).join("");
+    const card = document.createElement("article");
+    card.className = "trend-card";
+    card.innerHTML = `<div class="trend-title"><strong>${escapeHtml(group.name)}</strong><span class="small muted">${escapeHtml(group.unit || "未填單位")} · ${points.length} 筆</span></div>
+      <div class="chart-scroll"><svg class="trend-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="${escapeHtml(group.name)}歷年數值折線圖">${grid}<path d="${path}" class="chart-line"/>${circles}</svg></div>
+      <ul class="trend-details">${points.map(p => `<li><span>${escapeHtml(p.date)} · ${escapeHtml(p.hospital || "未填醫院")}</span><strong>${escapeHtml(p.value)} ${escapeHtml(group.unit)}</strong><small>參考區間：${escapeHtml(p.reference || "未填寫")}</small></li>`).join("")}</ul>
+      ${points.length < 2 ? '<p class="small muted">目前只有一筆數值；新增後續紀錄即可觀察變化。</p>' : ''}`;
+    container.appendChild(card);
+  }
+}
+
 async function renderRecords() {
   $("recordCount").textContent = records.length;
   const list = $("recordsList");
   list.innerHTML = "";
   if (!records.length) {
     list.innerHTML = '<p class="muted small">目前還沒有紀錄。可以先新增一筆測試資料。</p>';
+    renderTrendCharts();
     return;
   }
   [...records].sort((a,b) => b.date.localeCompare(a.date)).forEach(record => {
@@ -104,6 +154,7 @@ async function renderRecords() {
       </div>`;
     list.appendChild(el);
   });
+  renderTrendCharts();
 }
 $("recordsList").addEventListener("click", async (event) => {
   const button = event.target.closest("button[data-action]");
