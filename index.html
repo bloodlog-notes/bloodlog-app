@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f5f7f8">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="血檢日誌">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./style.css">
+  <title>血檢日誌</title>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <div>
+        <p class="eyebrow">PERSONAL LAB RECORD</p>
+        <h1>血檢日誌</h1>
+        <p class="muted">個人抽血報告管理 · 資料加密儲存在此裝置</p>
+      </div>
+      <button id="lockBtn" class="secondary hidden" type="button">鎖定</button>
+    </header>
+
+    <section id="setupPanel" class="panel hidden">
+      <h2>建立你的個人資料庫</h2>
+      <p>請設定一組專用密碼。資料及 PDF 會在儲存前先加密；密碼不會上傳，也無法由我們替你重設。</p>
+      <label>設定密碼（至少 10 個字元）
+        <input id="newPassword" type="password" minlength="10" autocomplete="new-password" placeholder="請設定不易猜測的密碼">
+      </label>
+      <label>再次輸入密碼
+        <input id="confirmPassword" type="password" minlength="10" autocomplete="new-password" placeholder="再次輸入密碼">
+      </label>
+      <button id="createVaultBtn" type="button">建立加密資料庫</button>
+      <p class="small warning">重要：忘記密碼就無法解密資料。請使用密碼管理器妥善保存。</p>
+    </section>
+
+    <section id="unlockPanel" class="panel hidden">
+      <h2>解鎖資料庫</h2>
+      <label>資料庫密碼
+        <input id="password" type="password" autocomplete="current-password" placeholder="輸入你的資料庫密碼">
+      </label>
+      <button id="unlockBtn" type="button">解鎖</button>
+      <p id="unlockError" class="small error" role="alert"></p>
+    </section>
+
+    <section id="mainPanel" class="hidden">
+      <div class="summary">
+        <div><span class="muted small">已保存紀錄</span><strong id="recordCount">0</strong></div>
+        <div><span class="muted small">儲存方式</span><strong>本機加密</strong></div>
+      </div>
+
+      <section class="panel">
+        <h2>新增抽血紀錄</h2>
+        <form id="recordForm">
+          <label>檢查日期
+            <input id="testDate" type="date" required>
+          </label>
+          <label>醫院／檢驗機構
+            <input id="hospital" type="text" maxlength="100" placeholder="例如：○○醫院">
+          </label>
+          <div class="form-grid">
+            <label>檢驗項目
+              <input id="testName" type="text" maxlength="60" required placeholder="例如：HbA1c">
+            </label>
+            <label>檢驗數值
+              <input id="testValue" type="number" step="any" required placeholder="例如：5.6">
+            </label>
+          </div>
+          <div class="form-grid">
+            <label>單位
+              <input id="unit" type="text" maxlength="30" placeholder="例如：%">
+            </label>
+            <label>參考區間
+              <input id="reference" type="text" maxlength="60" placeholder="例如：4.0–5.6">
+            </label>
+          </div>
+          <label>備註（選填）
+            <textarea id="notes" rows="2" maxlength="500" placeholder="例如：空腹抽血"></textarea>
+          </label>
+          <label>原始 PDF（選填，單檔最多 15 MB）
+            <input id="pdfFile" type="file" accept="application/pdf,.pdf">
+          </label>
+          <button type="submit">加密並保存紀錄</button>
+        </form>
+        <p id="saveMessage" class="small muted" aria-live="polite"></p>
+      </section>
+
+      <section class="panel">
+        <div class="section-heading">
+          <h2>歷史紀錄</h2>
+          <span class="small muted">依日期排序</span>
+        </div>
+        <div id="recordsList" class="records-list"></div>
+      </section>
+      <p class="small muted footnote">此為初始版本：目前支援手動輸入、單筆 PDF 加密保存及刪除。趨勢圖、分類篩選及加密備份會在後續階段加入。</p>
+    </section>
+
+    <footer>
+      <p>血檢日誌 · 個人使用原型</p>
+      <p class="small muted">不提供診斷或醫療建議。請以醫療院所正式報告為準。</p>
+    </footer>
+  </main>
+  <script src="./app.js"></script>
+</body>
+</html>
